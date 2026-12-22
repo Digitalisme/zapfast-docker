@@ -74,6 +74,9 @@ If none of that fits, the Download page has
 and [Getting started](https://zapfast.rocks/getting-started/) shows how to
 build from source.
 
+To use ZapFast from the browser of any device, run it on a computer of yours
+[with Docker](docs/_guide/docker.md).
+
 ## Link your phone
 
 1. Open ZapFast. It shows a QR code.
