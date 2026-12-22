@@ -1,0 +1,27 @@
+# ZapFast in a browser. Put PASSWORD=... in .env, then:
+#   docker compose up -d --build
+# and open https://<this computer's address>:3001
+services:
+  zapfast:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: zapfast-web
+    container_name: zapfast
+    environment:
+      CUSTOM_USER: ${WEB_USER:-zapfast}
+      PASSWORD: ${PASSWORD:?Set PASSWORD in .env, see .env.example}
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      TZ: ${TZ:-Etc/UTC}
+      LC_ALL: ${LOCALE:-en_US.UTF-8}
+    ports:
+      - "${BIND:-0.0.0.0}:${PORT:-3001}:3001"
+    volumes:
+      # The linked session, message archive, its key and downloads.
+      - zapfast:/config
+    shm_size: 1gb
+    restart: unless-stopped
+
+volumes:
+  zapfast:

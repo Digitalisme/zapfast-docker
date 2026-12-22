@@ -1,0 +1,8 @@
+# Used instead of the root .dockerignore, which sends nothing.
+.git
+.github
+.cache
+.env
+**/target
+dist
+docs
