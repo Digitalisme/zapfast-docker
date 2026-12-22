@@ -55,10 +55,17 @@ RUN chmod 755 /usr/local/bin/zapfast-session \
 # One app, not a desktop: no terminal, sudo, app store, gamepads or nested
 # Docker for whoever holds the password.
 # Pasted pictures need the binary clipboard; uploads and downloads share a folder.
+# CSS scaling keeps the window at the page's own size, readable on a phone;
+# the fixed DPI stops the page from scaling a HiDPI screen a second time.
+# Without DISABLE_IPV6 nginx does not start on a host that has no IPv6; Docker
+# still forwards IPv6 visitors to the IPv4 listener.
 ENV TITLE=ZapFast \
     SELKIES_UI_TITLE=ZapFast \
     SELKIES_ENABLE_BINARY_CLIPBOARD=true \
+    SELKIES_USE_CSS_SCALING=true \
+    SELKIES_SCALING_DPI=96 \
     FILE_MANAGER_PATH=/config/Downloads \
+    DISABLE_IPV6=true \
     PIXELFLUX_WAYLAND=false \
     NO_DECOR=true \
     NO_GAMEPAD=true \
