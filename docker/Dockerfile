@@ -75,5 +75,9 @@ ENV TITLE=ZapFast \
     SELKIES_COMMAND_ENABLED=false \
     SELKIES_UI_SIDEBAR_SHOW_APPS=false
 
+# The Docker edition's version, the same as the image tag in compose.yaml.
+LABEL org.opencontainers.image.title="ZapFast web" \
+      org.opencontainers.image.version="0.8"
+
 EXPOSE 3001
 VOLUME /config

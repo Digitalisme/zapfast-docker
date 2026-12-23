@@ -6,7 +6,8 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
-    image: zapfast-web
+    # The Docker edition's version; the app inside keeps its own (Cargo.toml).
+    image: zapfast-web:0.8
     container_name: zapfast
     environment:
       CUSTOM_USER: ${WEB_USER:-zapfast}
