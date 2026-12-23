@@ -1,0 +1,94 @@
+name: Docker
+
+# Publishes the browser edition (docker/Dockerfile) to this repository's
+# container registry, so nobody has to compile it. The version is the image
+# tag in compose.yaml. It is not an application release: those use v* tags.
+on:
+  push:
+    branches: [main]
+    paths: [docker/**, compose.yaml, .github/workflows/docker.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Each architecture compiles on its own kind of machine, not in emulation.
+  build:
+    name: image (${{ matrix.arch }})
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      matrix:
+        include:
+          - { arch: amd64, os: ubuntu-24.04 }
+          - { arch: arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+      version: ${{ steps.name.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Image name and version
+        id: name
+        run: |
+          version=$(sed -n 's/^ *image: .*:\([0-9][0-9.]*\)$/\1/p' compose.yaml)
+          test -n "$version"
+          grep -Fq "image.version=\"$version\"" docker/Dockerfile
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - name: Build
+        env:
+          TAG: ${{ steps.name.outputs.image }}:${{ steps.name.outputs.version }}-${{ matrix.arch }}
+        run: |
+          docker build -f docker/Dockerfile -t "$TAG" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+      # The page answers only to the password, and ZapFast stays open.
+      - name: Smoke test
+        env:
+          TAG: ${{ steps.name.outputs.image }}:${{ steps.name.outputs.version }}-${{ matrix.arch }}
+        run: |
+          docker run -d --name smoke --shm-size 1g -p 3001:3001 -e CUSTOM_USER=zapfast -e PASSWORD=smoke "$TAG"
+          page() { curl -sk -o /dev/null -w '%{http_code}' "$@" https://localhost:3001/ || true; }
+          for _ in $(seq 60); do
+            if [ "$(page -u zapfast:smoke)" = 200 ] && docker exec smoke pgrep -x zapfast; then break; fi
+            sleep 2
+          done
+          sleep 10
+          docker logs --tail 40 smoke
+          test "$(page -u zapfast:smoke)" = 200
+          test "$(page)" = 401
+          docker exec smoke pgrep -x zapfast
+      - name: Push
+        env:
+          TAG: ${{ steps.name.outputs.image }}:${{ steps.name.outputs.version }}-${{ matrix.arch }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$TAG"
+
+  publish:
+    name: publish
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - name: Join both architectures under one tag
+        env:
+          IMAGE: ${{ needs.build.outputs.image }}
+          VERSION: ${{ needs.build.outputs.version }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create -t "$IMAGE:$VERSION" -t "$IMAGE:latest" \
+            "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"

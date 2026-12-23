@@ -1,13 +1,15 @@
 # ZapFast in a browser. Put PASSWORD=... in .env, then:
-#   docker compose up -d --build
+#   docker compose up -d
 # and open https://<this computer's address>:3001
 services:
   zapfast:
+    # Only for "docker compose up -d --build", which compiles this source
+    # instead of downloading the published image.
     build:
       context: .
       dockerfile: docker/Dockerfile
     # The Docker edition's version; the app inside keeps its own (Cargo.toml).
-    image: zapfast-web:0.8
+    image: ghcr.io/digitalisme/zapfast-docker:0.8
     container_name: zapfast
     environment:
       CUSTOM_USER: ${WEB_USER:-zapfast}

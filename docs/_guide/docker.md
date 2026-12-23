@@ -12,20 +12,23 @@ its sound, microphone and clipboard.
 
 ## Start it
 
-You need Docker with Compose, on an x86-64 or 64-bit ARM computer with about
-4 GB of memory for the first build. Get the source, then in its folder:
+You need Docker with Compose, on an x86-64 or 64-bit ARM computer. Put
+`compose.yaml` and `.env.example` from the source in a folder of their own, then
+in that folder:
 
 ```sh
 cp .env.example .env
 ```
 
-Set `PASSWORD` in `.env`, then build and start:
+Set `PASSWORD` in `.env`, then start:
 
 ```sh
-docker compose up -d --build
+docker compose up -d
 ```
 
-The first build compiles ZapFast and takes a while; later starts do not.
+This downloads a ready image. To compile the source yourself, run
+`docker compose up -d --build` in a full checkout with about 4 GB of memory; it
+takes a while.
 
 ## Open it
 
@@ -60,7 +63,7 @@ and your downloads. Restarts and rebuilds keep it;
 the archive's key is stored in the same volume, and anyone who can read the
 volume can read the archive. Encrypt the disk if that matters to you.
 
-To update, get the newer source and run `docker compose up -d --build` again.
+To update, get the newer `compose.yaml` and run `docker compose up -d` again.
 ZapFast's own updater does not apply here.
 
 ## Limits
